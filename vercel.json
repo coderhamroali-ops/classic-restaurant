@@ -7,7 +7,7 @@
         { "type": "service", "service": "backend", "format": "url", "env": "BACKEND_URL" }
       ]
     },
-    "backend": { "root": "backend/", "framework": "nestjs" }
+    "backend": { "root": "backend/", "framework": "nestjs", "buildCommand": "npm run vercel-build" }
   },
   "rewrites": [
     { "source": "/api/(.*)", "destination": { "service": "backend" } },
