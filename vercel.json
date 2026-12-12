@@ -7,7 +7,7 @@
         { "type": "service", "service": "backend", "format": "url", "env": "BACKEND_URL" }
       ]
     },
-    "backend": { "root": "backend/" }
+    "backend": { "root": "backend/", "framework": "nestjs" }
   },
   "rewrites": [
     { "source": "/api/(.*)", "destination": { "service": "backend" } },
