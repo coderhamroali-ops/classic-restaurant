@@ -4,6 +4,8 @@ const u = (id: string, w = 1200) => `https://images.unsplash.com/photo-${id}?aut
 export const site = {
   name: "Classic",
   kind: "ресторан и отель",
+  // true — показ владельцу: плашка «Демо-версия» и запрет индексации. После согласия ресторана поставить false.
+  demo: true,
   city: "Ош",
   cityIn: "в Оше",
   description:

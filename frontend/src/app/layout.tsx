@@ -19,6 +19,7 @@ const manrope = Manrope({
 export const metadata: Metadata = {
   title: `${site.name} — ${site.kind} ${site.cityIn}`,
   description: site.description,
+  robots: site.demo ? { index: false, follow: false } : undefined,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

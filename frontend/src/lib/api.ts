@@ -1,8 +1,11 @@
-// Адрес API: в браузере — NEXT_PUBLIC_API_URL, на сервере Next можно задать отдельный API_URL (например, внутри Docker).
+// Адрес API. Браузер: NEXT_PUBLIC_API_URL, а на хостинге — тот же домен (/api).
+// Сервер Next: API_URL (Docker) или BACKEND_URL (внутренняя связь сервисов Vercel).
+const serverUrl = process.env.BACKEND_URL ? new URL("api", process.env.BACKEND_URL).toString() : process.env.API_URL;
+
 export const API_URL =
-  (typeof window === "undefined" ? process.env.API_URL : undefined) ??
+  (typeof window === "undefined" ? serverUrl : undefined) ??
   process.env.NEXT_PUBLIC_API_URL ??
-  "http://localhost:4000/api";
+  (process.env.NODE_ENV === "production" ? "/api" : "http://localhost:4000/api");
 
 export type Role = "admin" | "manager";
 export type BookingStatus = "new" | "confirmed" | "cancelled";

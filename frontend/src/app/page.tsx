@@ -26,6 +26,7 @@ export default function Home() {
   return (
     <div className="site">
       <SiteHeader />
+      {site.demo && <p className="demo-note">Демо-версия · заявки в ресторан пока не передаются</p>}
       <main>
         <section className="hero">
           <div className="hero-inner">
