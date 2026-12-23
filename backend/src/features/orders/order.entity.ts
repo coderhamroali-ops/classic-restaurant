@@ -26,6 +26,12 @@ export interface OrderItem {
   qty: number;
 }
 
+/** Точка на карте, которую поставил гость. */
+export interface GeoPoint {
+  lat: number;
+  lng: number;
+}
+
 @Entity('orders')
 export class Order {
   /** Номер заказа, который видят гость и персонал. */
@@ -49,6 +55,10 @@ export class Order {
   /** Пусто, если гость заберёт заказ сам. */
   @Column({ default: '' })
   address: string;
+
+  /** Метка для курьера; null, если гость её не поставил или заберёт заказ сам. */
+  @Column({ type: 'jsonb', nullable: true })
+  location: GeoPoint | null;
 
   @Column({ type: 'enum', enum: PaymentMethod })
   payment: PaymentMethod;

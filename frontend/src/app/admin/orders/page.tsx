@@ -80,6 +80,11 @@ export default function OrdersPage() {
                   {o.name} · <a className="text-brass-soft hover:underline" href={`tel:${o.phone.replace(/[^\d+]/g, "")}`}>{o.phone}</a>
                 </p>
                 <p className="break-words text-ivory">{o.type === "delivery" ? `Доставка: ${o.address}` : "Самовывоз"}</p>
+                {o.location && (
+                  <a className="inline-block text-sm text-brass-soft underline" target="_blank" rel="noopener" href={`https://www.google.com/maps/search/?api=1&query=${o.location.lat},${o.location.lng}`}>
+                    Открыть место на карте
+                  </a>
+                )}
                 <ul className="text-sm text-smoke">
                   {o.items.map((i) => <li key={i.dishId}>{i.qty} × {i.name} — {formatPrice(i.price * i.qty)}</li>)}
                 </ul>

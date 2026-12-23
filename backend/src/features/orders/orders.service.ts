@@ -25,6 +25,7 @@ export class OrdersService {
       this.orders.create({
         ...dto,
         address: dto.type === OrderType.Delivery ? dto.address : '',
+        location: dto.type === OrderType.Delivery ? (dto.location ?? null) : null,
         items,
         total: items.reduce((sum, i) => sum + i.price * i.qty, 0),
         status: OrderStatus.New,

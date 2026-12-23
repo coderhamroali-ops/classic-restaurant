@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { site } from "@/config/site";
-import { api, ApiError, formatPrice, type MenuCategory, type MenuDish, type OrderTicket, type OrderType, type PaymentMethod } from "@/lib/api";
+import { api, ApiError, formatPrice, type GeoPoint, type MenuCategory, type MenuDish, type OrderTicket, type OrderType, type PaymentMethod } from "@/lib/api";
 import { addToCart, clearCart, saveOrderToken, useCart, useOrderToken } from "@/lib/cart";
+import { LocationPicker } from "./LocationPicker";
 
 const statusText = (t: OrderTicket) =>
   ({
@@ -74,6 +75,7 @@ export function QtyStepper({ dish, qty }: { dish: MenuDish; qty: number }) {
 
 function OrderForm({ items }: { items: { dishId: number; qty: number }[] }) {
   const [type, setType] = useState<OrderType>("delivery");
+  const [location, setLocation] = useState<GeoPoint | null>(null);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -87,7 +89,7 @@ function OrderForm({ items }: { items: { dishId: number; qty: number }[] }) {
     setSending(true);
     setError("");
     try {
-      const ticket = await api<OrderTicket>("/orders", { method: "POST", body: JSON.stringify({ ...f, items }) });
+      const ticket = await api<OrderTicket>("/orders", { method: "POST", body: JSON.stringify({ ...f, items, ...(type === "delivery" && location ? { location } : {}) }) });
       saveOrderToken(ticket.trackToken);
       clearCart();
     } catch (err) {
@@ -109,7 +111,10 @@ function OrderForm({ items }: { items: { dishId: number; qty: number }[] }) {
         <label>Телефон<input name="phone" type="tel" required autoComplete="tel" placeholder="+996" /></label>
       </div>
       {type === "delivery" ? (
-        <label>Адрес<input name="address" required maxLength={200} autoComplete="street-address" placeholder="Улица, дом, квартира, ориентир" /></label>
+        <>
+          <label>Адрес<input name="address" required maxLength={200} autoComplete="street-address" placeholder="Улица, дом, квартира, ориентир" /></label>
+          <LocationPicker value={location} onChange={setLocation} />
+        </>
       ) : (
         <p className="cart-note">Забрать можно здесь: {site.address}</p>
       )}

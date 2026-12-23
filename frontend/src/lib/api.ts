@@ -48,6 +48,11 @@ export type OrderStatus = "new" | "cooking" | "delivering" | "done" | "cancelled
 export type OrderType = "delivery" | "pickup";
 export type PaymentMethod = "cash" | "transfer";
 
+export interface GeoPoint {
+  lat: number;
+  lng: number;
+}
+
 /** Что видит гость после заказа. */
 export interface OrderTicket {
   id: number;
@@ -60,6 +65,7 @@ export interface Order extends OrderTicket {
   name: string;
   phone: string;
   address: string;
+  location: GeoPoint | null;
   payment: PaymentMethod;
   comment: string;
   items: { dishId: number; name: string; price: number; qty: number }[];
