@@ -215,7 +215,7 @@ body { background: var(--color-ink); color: var(--color-ivory); font-family: var
   .cart-note { margin: 12px 0; font-size: 14px; color: var(--muted); }
   .cart-note a { color: var(--accent-soft); }
   .geo { margin-bottom: 26px; }
-  .geo > .btn { padding: 12px 20px; }
+  .geo > .btn { padding: 12px 20px; gap: 10px; }
   .geo-map { height: 280px; border: 1px solid var(--line); background: var(--surface); font-family: var(--sans); }
   .geo-pin { width: 22px; height: 22px; border-radius: 50% 50% 50% 0; background: #A3212F; border: 2px solid #fff; transform: rotate(-45deg); box-shadow: 0 2px 6px rgba(0,0,0,.5); }
   .geo-actions { display: flex; gap: 20px; }

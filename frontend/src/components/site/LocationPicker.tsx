@@ -18,8 +18,11 @@ export function LocationPicker({ value, onChange }: Props) {
   if (!open) {
     return (
       <div className="geo">
-        <button type="button" className="btn ghost" onClick={() => setOpen(true)}>Указать место на карте</button>
-        <p className="cart-note">Так курьер найдёт вас быстрее.</p>
+        <button type="button" className="btn ghost" onClick={() => setOpen(true)}>
+          <svg width="16" height="20" viewBox="0 0 16 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M8 19s7-6.2 7-11A7 7 0 0 0 1 8c0 4.8 7 11 7 11z" /><circle cx="8" cy="8" r="2.5" /></svg>
+          Отправить мою геолокацию
+        </button>
+        <p className="cart-note">Телефон спросит разрешение. Курьер увидит ваше место на карте.</p>
       </div>
     );
   }
@@ -32,17 +35,17 @@ function PickerMap({ value, onChange, onClose }: Props & { onClose: () => void }
   const place = useRef<((p: GeoPoint, move?: boolean) => void) | null>(null);
   const initial = useRef(value);
   const [locating, setLocating] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<"denied" | "unavailable" | null>(null);
 
   const locate = useCallback(() => {
     setLocating(true);
-    setFailed(false);
+    setFailed(null);
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         setLocating(false);
         place.current?.({ lat: coords.latitude, lng: coords.longitude }, true);
       },
-      () => { setLocating(false); setFailed(true); },
+      (e) => { setLocating(false); setFailed(e.code === e.PERMISSION_DENIED ? "denied" : "unavailable"); },
       { enableHighAccuracy: true, timeout: 10_000 },
     );
   }, []);
@@ -84,7 +87,9 @@ function PickerMap({ value, onChange, onClose }: Props & { onClose: () => void }
   const hint = locating
     ? "Определяем, где вы…"
     : value
-      ? "Место отмечено. Если неточно, передвиньте метку."
+      ? "Геолокация добавлена к заказу. Если неточно, передвиньте метку."
+      : failed === "denied"
+        ? "Геолокация запрещена. Разрешите её в настройках браузера или нажмите на карту, чтобы поставить метку."
       : failed
         ? "Не удалось определить место. Нажмите на карту, чтобы поставить метку."
         : "Нажмите на карту, чтобы поставить метку.";
@@ -94,8 +99,8 @@ function PickerMap({ value, onChange, onClose }: Props & { onClose: () => void }
       <div ref={box} className="geo-map" role="application" aria-label="Карта: место доставки" />
       <p className="cart-note" role="status">{hint}</p>
       <div className="geo-actions">
-        <button type="button" onClick={locate} disabled={locating}>Где я</button>
-        <button type="button" onClick={onClose}>Без карты</button>
+        <button type="button" onClick={locate} disabled={locating}>Определить снова</button>
+        <button type="button" onClick={onClose}>Убрать геолокацию</button>
       </div>
     </div>
   );

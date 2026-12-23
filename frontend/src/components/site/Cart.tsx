@@ -112,8 +112,8 @@ function OrderForm({ items }: { items: { dishId: number; qty: number }[] }) {
       </div>
       {type === "delivery" ? (
         <>
-          <label>Адрес<input name="address" required maxLength={200} autoComplete="street-address" placeholder="Улица, дом, квартира, ориентир" /></label>
           <LocationPicker value={location} onChange={setLocation} />
+          <label>Адрес<input name="address" required maxLength={200} autoComplete="street-address" placeholder="Улица, дом, квартира, ориентир" /></label>
         </>
       ) : (
         <p className="cart-note">Забрать можно здесь: {site.address}</p>
