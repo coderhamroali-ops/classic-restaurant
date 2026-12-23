@@ -6,6 +6,7 @@ import { site } from "@/config/site";
 const links = [
   ["#about", "О нас"],
   ["#menu", "Меню"],
+  ["#order", "Заказать домой"],
   ["#spaces", "Залы и отель"],
   ["#book", "Бронь"],
   ["#contact", "Контакты"],

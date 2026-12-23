@@ -10,6 +10,7 @@ import { typeOrmOptions } from './database/typeorm.options';
 import { AuthModule } from './features/auth/auth.module';
 import { BookingsModule } from './features/bookings/bookings.module';
 import { MenuModule } from './features/menu/menu.module';
+import { OrdersModule } from './features/orders/orders.module';
 import { UsersModule } from './features/users/users.module';
 
 @Module({
@@ -23,6 +24,7 @@ import { UsersModule } from './features/users/users.module';
     UsersModule,
     MenuModule,
     BookingsModule,
+    OrdersModule,
   ],
   providers: [
     // порядок важен: сначала лимит, потом токен, потом роль

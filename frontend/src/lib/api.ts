@@ -44,6 +44,27 @@ export interface Booking {
   status: BookingStatus;
   createdAt: string;
 }
+export type OrderStatus = "new" | "cooking" | "delivering" | "done" | "cancelled";
+export type OrderType = "delivery" | "pickup";
+export type PaymentMethod = "cash" | "transfer";
+
+/** Что видит гость после заказа. */
+export interface OrderTicket {
+  id: number;
+  trackToken: string;
+  type: OrderType;
+  status: OrderStatus;
+  total: number;
+}
+export interface Order extends OrderTicket {
+  name: string;
+  phone: string;
+  address: string;
+  payment: PaymentMethod;
+  comment: string;
+  items: { dishId: number; name: string; price: number; qty: number }[];
+  createdAt: string;
+}
 export interface Staff {
   id: string;
   name: string;

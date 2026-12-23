@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { formatPrice, type MenuCategory, type MenuDish } from "@/lib/api";
+import { addToCart, useCart } from "@/lib/cart";
+import { Cart, QtyStepper } from "./Cart";
 import { MenuShowcase } from "./MenuShowcase";
 
 /** Меню: витрина с карточками выбранной вкладки + список блюд с ценами. */
@@ -48,7 +50,8 @@ export function Menu({ categories, lead, note }: { categories: MenuCategory[]; l
         </div>
       )}
 
-      <div className="wrap">
+      <div className="wrap order-anchor" id="order">
+        <p className="order-hint">Выберите блюда — привезём домой или приготовим к вашему приходу.</p>
         {cats.length > 1 && (
           <div className="tabs" role="tablist" aria-label="Разделы меню">
             {cats.map((c, i) => (
@@ -74,16 +77,21 @@ export function Menu({ categories, lead, note }: { categories: MenuCategory[]; l
         </div>
         <p className="note">{note}</p>
       </div>
+      <Cart categories={cats} />
     </section>
   );
 }
 
 function DishRow({ d }: { d: MenuDish }) {
+  const qty = useCart()[d.id] ?? 0;
   return (
     <div className="dish">
       <h3>{d.name}</h3>
       <span className="price">{formatPrice(d.price)}</span>
       {d.description && <p>{d.description}</p>}
+      <div className="dish-order">
+        {qty ? <QtyStepper dish={d} qty={qty} /> : <button type="button" className="add" aria-label={`Добавить в заказ: ${d.name}`} onClick={() => addToCart(d.id, 1)}>В заказ</button>}
+      </div>
     </div>
   );
 }

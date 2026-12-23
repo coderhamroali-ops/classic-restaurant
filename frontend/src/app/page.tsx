@@ -40,8 +40,8 @@ export default function Home() {
               {site.hero.right.lines.map((l, i) => <span key={i}>{i > 0 && <br />}{l}</span>)}
             </p>
             <div className="hero-cta">
-              <a className="btn fill" href="#book">Забронировать стол</a>
-              <a className="btn ghost" href="#menu">Смотреть меню</a>
+              <a className="btn fill" href="#order">Заказать домой</a>
+              <a className="btn ghost" href="#book">Забронировать стол</a>
             </div>
           </div>
         </section>

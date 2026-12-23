@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useAdminData, useAuth } from "@/lib/auth";
 
 const roleName = { admin: "Администратор", manager: "Менеджер" } as const;
@@ -25,6 +25,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   const nav = [
     { href: "/admin", label: "Брони" },
+    { href: "/admin/orders", label: "Заказы" },
     { href: "/admin/menu", label: "Меню" },
     ...(user.role === "admin" ? [{ href: "/admin/staff", label: "Сотрудники" }] : []),
   ];
@@ -47,6 +48,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               >
                 {n.label}
                 {n.href === "/admin" && <NewBookingsBadge />}
+                {n.href === "/admin/orders" && <NewOrdersBadge />}
               </Link>
             );
           })}
@@ -69,4 +71,35 @@ export function AdminShell({ children }: { children: ReactNode }) {
 function NewBookingsBadge() {
   const { data } = useAdminData<{ count: number }>("/bookings/new-count", 30_000);
   return data?.count ? <span className="ml-2 rounded-full bg-brass px-2 text-xs font-semibold text-ink">{data.count}</span> : null;
+}
+
+/** Новые заказы: проверка раз в 10 секунд, на каждый новый заказ — звук. */
+function NewOrdersBadge() {
+  const { data } = useAdminData<{ count: number; lastId: number }>("/orders/new-count", 10_000);
+  const heard = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!data) return;
+    // первая загрузка страницы — без звука, дальше сигнал только на номер больше уже известного
+    if (heard.current !== null && data.lastId > heard.current) chime();
+    heard.current = Math.max(heard.current ?? 0, data.lastId);
+  }, [data]);
+
+  return data?.count ? <span className="ml-2 rounded-full bg-brass px-2 text-xs font-semibold text-ink">{data.count}</span> : null;
+}
+
+/** Два коротких тона. Браузер разрешает звук после первого нажатия на странице. */
+function chime() {
+  const ctx = new AudioContext();
+  [660, 880].forEach((freq, i) => {
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    const at = ctx.currentTime + i * 0.25;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.4, at);
+    gain.gain.exponentialRampToValueAtTime(0.001, at + 0.6);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(at);
+    osc.stop(at + 0.6);
+  });
+  setTimeout(() => ctx.close(), 1500);
 }
