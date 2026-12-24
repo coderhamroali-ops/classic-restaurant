@@ -36,7 +36,7 @@ export class CreateOrderDto {
   @IsEnum(OrderType)
   type: OrderType;
 
-  /** Номер стола гость вводит сам: QR-код один на весь зал */
+  /** Номер стола из QR-кода */
   @ValidateIf((o: CreateOrderDto) => o.type === OrderType.Table)
   @IsInt({ message: 'Укажите номер стола' }) @Min(1, { message: 'Проверьте номер стола' }) @Max(200, { message: 'Проверьте номер стола' })
   tableNo?: number;

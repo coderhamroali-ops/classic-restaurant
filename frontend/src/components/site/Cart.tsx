@@ -17,8 +17,8 @@ const statusText = (t: OrderTicket) =>
 
 const isFinal = (t: OrderTicket | null) => t?.status === "done" || t?.status === "cancelled";
 
-/** Корзина: кнопка внизу экрана и окно с заказом, формой и статусом. atTable — гость в зале, меню открыто по QR-коду. */
-export function Cart({ categories, atTable = false }: { categories: MenuCategory[]; atTable?: boolean }) {
+/** Корзина: кнопка внизу экрана и окно с заказом, формой и статусом. tableNo — гость в зале, номер стола пришёл из QR-кода. */
+export function Cart({ categories, tableNo }: { categories: MenuCategory[]; tableNo?: number }) {
   const cart = useCart();
   const token = useOrderToken();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -52,7 +52,7 @@ export function Cart({ categories, atTable = false }: { categories: MenuCategory
                 ))}
               </ul>
               <p className="cart-total"><span>Итого за блюда</span><b>{formatPrice(total)}</b></p>
-              {atTable ? <TableForm items={toItems(lines)} /> : <OrderForm items={toItems(lines)} />}
+              {tableNo ? <TableForm tableNo={tableNo} items={toItems(lines)} /> : <OrderForm items={toItems(lines)} />}
             </>
           ) : (
             !token && <p className="lead">Корзина пуста. Добавьте блюда из меню.</p>
@@ -103,24 +103,18 @@ function useSendOrder(failText: string) {
   return { error, setError, sending, send };
 }
 
-/** Заказ за столом: нужен только номер стола. */
-function TableForm({ items }: { items: Items }) {
-  const { error, setError, sending, send } = useSendOrder("Не удалось отправить. Позовите, пожалуйста, официанта.");
+/** Заказ за столом: номер стола уже известен из QR-кода, гость ничего не вводит. */
+function TableForm({ tableNo, items }: { tableNo: number; items: Items }) {
+  const { error, sending, send } = useSendOrder("Не удалось отправить. Позовите, пожалуйста, официанта.");
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-    const tableNo = Number(f.tableNo);
-    if (!Number.isInteger(tableNo) || tableNo < 1 || tableNo > 200) {
-      setError("Проверьте номер стола.");
-      return;
-    }
-    send({ type: "table", tableNo, comment: f.comment, items });
+    send({ type: "table", tableNo, comment: new FormData(e.currentTarget).get("comment"), items });
   }
 
   return (
     <form onSubmit={submit} noValidate>
-      <label>Номер стола<input name="tableNo" type="number" inputMode="numeric" min={1} max={200} required /></label>
+      <p className="cart-table">Стол № {tableNo}</p>
       <label>Комментарий<textarea name="comment" maxLength={500} placeholder="Например: без лука" /></label>
       <button className="btn fill" type="submit" disabled={sending}>{sending ? "Отправляем…" : "Заказать"}</button>
       <p className="cart-note">Официант подойдёт и подтвердит заказ. {site.order.tableNote}</p>
