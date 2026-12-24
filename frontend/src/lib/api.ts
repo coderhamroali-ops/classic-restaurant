@@ -45,7 +45,7 @@ export interface Booking {
   createdAt: string;
 }
 export type OrderStatus = "new" | "cooking" | "delivering" | "done" | "cancelled";
-export type OrderType = "delivery" | "pickup";
+export type OrderType = "delivery" | "pickup" | "table";
 export type PaymentMethod = "cash" | "transfer";
 
 export interface GeoPoint {
@@ -58,6 +58,7 @@ export interface OrderTicket {
   id: number;
   trackToken: string;
   type: OrderType;
+  tableNo: number | null;
   status: OrderStatus;
   total: number;
 }
@@ -66,7 +67,7 @@ export interface Order extends OrderTicket {
   phone: string;
   address: string;
   location: GeoPoint | null;
-  payment: PaymentMethod;
+  payment: PaymentMethod | null;
   comment: string;
   items: { dishId: number; name: string; price: number; qty: number }[];
   createdAt: string;
@@ -102,6 +103,15 @@ export async function api<T>(path: string, init: RequestInit & { token?: string 
     throw new ApiError(res.status, msg || `Ошибка ${res.status}`);
   }
   return res.status === 204 ? (undefined as T) : res.json();
+}
+
+/** Меню для страницы на сервере. Если API недоступен, страница всё равно откроется — с заглушкой. */
+export async function loadMenu(): Promise<MenuCategory[]> {
+  try {
+    return await api<MenuCategory[]>("/menu", { cache: "no-store" });
+  } catch {
+    return [];
+  }
 }
 
 /** 1450 → «1 450 с» */

@@ -3,19 +3,13 @@ import { BookingForm } from "@/components/site/BookingForm";
 import { Menu } from "@/components/site/Menu";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { site } from "@/config/site";
-import { api, type MenuCategory } from "@/lib/api";
+import { loadMenu } from "@/lib/api";
 
 const bg = (url: string) => ({ backgroundImage: `url('${url}')` });
 
 /** Меню берётся из API при каждом запросе, остальная страница — статическая оболочка. */
 async function MenuFromApi() {
-  let categories: MenuCategory[] = [];
-  try {
-    categories = await api<MenuCategory[]>("/menu", { cache: "no-store" });
-  } catch {
-    // API недоступен — сайт всё равно открывается, вместо меню будет заглушка
-  }
-  return <Menu categories={categories} lead={site.menuLead} note={site.menuNote} />;
+  return <Menu categories={await loadMenu()} lead={site.menuLead} note={site.menuNote} />;
 }
 
 export default function Home() {

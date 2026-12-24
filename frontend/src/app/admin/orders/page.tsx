@@ -26,12 +26,14 @@ function statusBadge(o: Order) {
 /** Следующий шаг заказа: одна главная кнопка вместо списка статусов. */
 function nextStep(o: Order): { status: OrderStatus; label: string } | null {
   if (o.status === "new") return { status: "cooking", label: "Принять" };
+  // за столом курьера нет: блюда готовы — их сразу подают
+  if (o.status === "cooking" && o.type === "table") return { status: "done", label: "Подано" };
   if (o.status === "cooking") return { status: "delivering", label: o.type === "delivery" ? "Передать курьеру" : "Готов к выдаче" };
   if (o.status === "delivering") return { status: "done", label: "Выполнен" };
   return null;
 }
 
-/** Заказы с сайта: принять, передать курьеру, закрыть. Гость видит статус у себя. */
+/** Заказы с сайта и со столов: принять, передать курьеру, закрыть. Гость видит статус у себя. */
 export default function OrdersPage() {
   const { token } = useAuth();
   const [filter, setFilter] = useState<OrderStatus | "">("new");
@@ -76,10 +78,10 @@ export default function OrdersPage() {
                   <span className="font-serif text-2xl text-ivory">№ {o.id} · {formatPrice(o.total)}</span>
                   {statusBadge(o)}
                 </div>
-                <p className="text-ivory">
+                {o.type === "table" ? <p className="text-xl text-ivory">Стол № {o.tableNo}</p> : <p className="text-ivory">
                   {o.name} · <a className="text-brass-soft hover:underline" href={`tel:${o.phone.replace(/[^\d+]/g, "")}`}>{o.phone}</a>
-                </p>
-                <p className="break-words text-ivory">{o.type === "delivery" ? `Доставка: ${o.address}` : "Самовывоз"}</p>
+                </p>}
+                {o.type !== "table" && <p className="break-words text-ivory">{o.type === "delivery" ? `Доставка: ${o.address}` : "Самовывоз"}</p>}
                 {o.location && (
                   <a className="inline-block text-sm text-brass-soft underline" target="_blank" rel="noopener" href={`https://www.google.com/maps/search/?api=1&query=${o.location.lat},${o.location.lng}`}>
                     Открыть место на карте
@@ -89,7 +91,7 @@ export default function OrdersPage() {
                   {o.items.map((i) => <li key={i.dishId}>{i.qty} × {i.name} — {formatPrice(i.price * i.qty)}</li>)}
                 </ul>
                 {o.comment && <p className="break-words text-sm text-brass-soft">«{o.comment}»</p>}
-                <p className="text-xs text-smoke/70">Оплата: {site.order.payments[o.payment].toLowerCase()} · {new Date(o.createdAt).toLocaleString("ru-RU")}</p>
+                <p className="text-xs text-smoke/70">{o.payment && `Оплата: ${site.order.payments[o.payment].toLowerCase()} · `}{new Date(o.createdAt).toLocaleString("ru-RU")}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 {next && <Button onClick={() => setStatus(o.id, next.status)}>{next.label}</Button>}

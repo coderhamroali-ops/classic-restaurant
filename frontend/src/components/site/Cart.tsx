@@ -8,7 +8,7 @@ import { LocationPicker } from "./LocationPicker";
 
 const statusText = (t: OrderTicket) =>
   ({
-    new: "Заказ принят, скоро перезвоним",
+    new: t.type === "table" ? "Заказ отправлен, официант подойдёт подтвердить" : "Заказ принят, скоро перезвоним",
     cooking: "Готовим ваш заказ",
     delivering: t.type === "delivery" ? "Курьер уже в пути" : "Готово, можно забирать",
     done: "Заказ выполнен. Приятного аппетита!",
@@ -17,8 +17,8 @@ const statusText = (t: OrderTicket) =>
 
 const isFinal = (t: OrderTicket | null) => t?.status === "done" || t?.status === "cancelled";
 
-/** Корзина: кнопка внизу экрана и окно с заказом, формой и статусом. */
-export function Cart({ categories }: { categories: MenuCategory[] }) {
+/** Корзина: кнопка внизу экрана и окно с заказом, формой и статусом. atTable — гость в зале, меню открыто по QR-коду. */
+export function Cart({ categories, atTable = false }: { categories: MenuCategory[]; atTable?: boolean }) {
   const cart = useCart();
   const token = useOrderToken();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -52,7 +52,7 @@ export function Cart({ categories }: { categories: MenuCategory[] }) {
                 ))}
               </ul>
               <p className="cart-total"><span>Итого за блюда</span><b>{formatPrice(total)}</b></p>
-              <OrderForm items={lines.map((l) => ({ dishId: l.dish.id, qty: l.qty }))} />
+              {atTable ? <TableForm items={toItems(lines)} /> : <OrderForm items={toItems(lines)} />}
             </>
           ) : (
             !token && <p className="lead">Корзина пуста. Добавьте блюда из меню.</p>
@@ -63,7 +63,14 @@ export function Cart({ categories }: { categories: MenuCategory[] }) {
   );
 }
 
-export function QtyStepper({ dish, qty }: { dish: MenuDish; qty: number }) {
+/** «В заказ», а после первого нажатия — счётчик порций. */
+export function AddButton({ dish }: { dish: MenuDish }) {
+  const qty = useCart()[dish.id] ?? 0;
+  if (qty) return <QtyStepper dish={dish} qty={qty} />;
+  return <button type="button" className="add" aria-label={`Добавить в заказ: ${dish.name}`} onClick={() => addToCart(dish.id, 1)}>В заказ</button>;
+}
+
+function QtyStepper({ dish, qty }: { dish: MenuDish; qty: number }) {
   return (
     <span className="qty">
       <button type="button" aria-label={`Убрать одну порцию: ${dish.name}`} onClick={() => addToCart(dish.id, -1)}>−</button>
@@ -73,29 +80,68 @@ export function QtyStepper({ dish, qty }: { dish: MenuDish; qty: number }) {
   );
 }
 
-function OrderForm({ items }: { items: { dishId: number; qty: number }[] }) {
-  const [type, setType] = useState<OrderType>("delivery");
-  const [location, setLocation] = useState<GeoPoint | null>(null);
+type Items = { dishId: number; qty: number }[];
+const toItems = (lines: { dish: MenuDish; qty: number }[]): Items => lines.map((l) => ({ dishId: l.dish.id, qty: l.qty }));
+
+/** Отправка заказа: общая для доставки и для стола. */
+function useSendOrder(failText: string) {
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
 
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
+  async function send(order: object) {
+    setSending(true);
+    setError("");
+    try {
+      const ticket = await api<OrderTicket>("/orders", { method: "POST", body: JSON.stringify(order) });
+      saveOrderToken(ticket.trackToken);
+      clearCart();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : failText);
+      setSending(false);
+    }
+  }
+  return { error, setError, sending, send };
+}
+
+/** Заказ за столом: нужен только номер стола. */
+function TableForm({ items }: { items: Items }) {
+  const { error, setError, sending, send } = useSendOrder("Не удалось отправить. Позовите, пожалуйста, официанта.");
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const tableNo = Number(f.tableNo);
+    if (!Number.isInteger(tableNo) || tableNo < 1 || tableNo > 200) {
+      setError("Проверьте номер стола.");
+      return;
+    }
+    send({ type: "table", tableNo, comment: f.comment, items });
+  }
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <label>Номер стола<input name="tableNo" type="number" inputMode="numeric" min={1} max={200} required /></label>
+      <label>Комментарий<textarea name="comment" maxLength={500} placeholder="Например: без лука" /></label>
+      <button className="btn fill" type="submit" disabled={sending}>{sending ? "Отправляем…" : "Заказать"}</button>
+      <p className="cart-note">Официант подойдёт и подтвердит заказ. {site.order.tableNote}</p>
+      <p className="status error" role="alert">{error}</p>
+    </form>
+  );
+}
+
+function OrderForm({ items }: { items: Items }) {
+  const [type, setType] = useState<OrderType>("delivery");
+  const [location, setLocation] = useState<GeoPoint | null>(null);
+  const { error, setError, sending, send } = useSendOrder(`Не удалось отправить. Позвоните нам: ${site.phones[0].show}`);
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
     if (!f.name.trim() || !f.phone.trim() || (type === "delivery" && !f.address.trim())) {
       setError(type === "delivery" ? "Заполните имя, телефон и адрес." : "Заполните имя и телефон.");
       return;
     }
-    setSending(true);
-    setError("");
-    try {
-      const ticket = await api<OrderTicket>("/orders", { method: "POST", body: JSON.stringify({ ...f, items, ...(type === "delivery" && location ? { location } : {}) }) });
-      saveOrderToken(ticket.trackToken);
-      clearCart();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : `Не удалось отправить. Позвоните нам: ${site.phones[0].show}`);
-      setSending(false);
-    }
+    send({ ...f, items, ...(type === "delivery" && location ? { location } : {}) });
   }
 
   return (
@@ -158,14 +204,14 @@ function OrderStatusCard({ token }: { token: string }) {
     <div className="ticket" role="status">
       {ticket ? (
         <>
-          <p className="h2">Заказ № {ticket.id}</p>
+          <p className="h2">Заказ № {ticket.id}{ticket.tableNo && `, стол ${ticket.tableNo}`}</p>
           <p className="ticket-status">{statusText(ticket)}</p>
           <p className="cart-note">Сумма за блюда: {formatPrice(ticket.total)}</p>
         </>
       ) : (
         <p className="cart-note">{failed ? "Не удалось узнать статус, пробуем ещё раз…" : "Загружаем статус…"}</p>
       )}
-      <p className="cart-note">Вопросы по заказу: <a href={`tel:${site.phones[0].tel}`}>{site.phones[0].show}</a></p>
+      {ticket?.type !== "table" && <p className="cart-note">Вопросы по заказу: <a href={`tel:${site.phones[0].tel}`}>{site.phones[0].show}</a></p>}
       {final && <button type="button" className="btn ghost" onClick={() => saveOrderToken(null)}>Скрыть</button>}
     </div>
   );

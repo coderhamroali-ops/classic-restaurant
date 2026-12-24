@@ -11,6 +11,8 @@ export enum OrderStatus {
 export enum OrderType {
   Delivery = 'delivery',
   Pickup = 'pickup',
+  /** Гость сидит в зале и открыл меню по QR-коду. */
+  Table = 'table',
 }
 
 export enum PaymentMethod {
@@ -43,11 +45,15 @@ export class Order {
   @Generated('uuid')
   trackToken: string;
 
-  @Column()
+  /** Имя и телефон пусты у заказа за столом: официант подойдёт сам. */
+  @Column({ default: '' })
   name: string;
 
-  @Column()
+  @Column({ default: '' })
   phone: string;
+
+  @Column({ type: 'int', nullable: true })
+  tableNo: number | null;
 
   @Column({ type: 'enum', enum: OrderType })
   type: OrderType;
@@ -60,8 +66,9 @@ export class Order {
   @Column({ type: 'jsonb', nullable: true })
   location: GeoPoint | null;
 
-  @Column({ type: 'enum', enum: PaymentMethod })
-  payment: PaymentMethod;
+  /** null у заказа за столом: гость платит по общему счёту. */
+  @Column({ type: 'enum', enum: PaymentMethod, nullable: true })
+  payment: PaymentMethod | null;
 
   @Column({ default: '' })
   comment: string;

@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import { Public, Roles } from '../../common/auth/decorators';
 import { Role } from '../../common/auth/role.enum';
 import { CreateCategoryDto, CreateDishDto, UpdateCategoryDto, UpdateDishDto } from './menu.dto';
@@ -13,6 +14,8 @@ export class MenuController {
   /** Меню для гостей сайта */
   @Public()
   @Get('menu')
+  // меню запрашивает сервер сайта за всех гостей сразу: общий лимит по IP здесь сработал бы на всех
+  @SkipThrottle()
   publicMenu() {
     return this.menu.publicMenu();
   }

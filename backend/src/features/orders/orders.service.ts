@@ -21,9 +21,14 @@ export class OrdersService {
       return { dishId, name: dish.name, price: dish.price, qty };
     });
 
+    const atTable = dto.type === OrderType.Table;
     const order = await this.orders.save(
       this.orders.create({
         ...dto,
+        name: atTable ? '' : dto.name,
+        phone: atTable ? '' : dto.phone,
+        payment: atTable ? null : dto.payment,
+        tableNo: atTable ? dto.tableNo : null,
         address: dto.type === OrderType.Delivery ? dto.address : '',
         location: dto.type === OrderType.Delivery ? (dto.location ?? null) : null,
         items,
@@ -63,7 +68,7 @@ export class OrdersService {
     return { count, lastId: latest[0]?.id ?? 0 };
   }
 
-  private forGuest({ id, trackToken, type, status, total }: Order) {
-    return { id, trackToken, type, status, total };
+  private forGuest({ id, trackToken, type, tableNo, status, total }: Order) {
+    return { id, trackToken, type, tableNo, status, total };
   }
 }

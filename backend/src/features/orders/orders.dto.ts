@@ -21,16 +21,25 @@ export class GeoPointDto {
   lng: number;
 }
 
+const notAtTable = (o: CreateOrderDto) => o.type !== OrderType.Table;
+
 /** Цен здесь нет намеренно: сервер берёт их из меню, гость не может их подменить. */
 export class CreateOrderDto {
+  @ValidateIf(notAtTable)
   @IsString() @MinLength(2, { message: 'Укажите имя' }) @MaxLength(80)
-  name: string;
+  name?: string;
 
+  @ValidateIf(notAtTable)
   @IsString() @Matches(/^\+?[\d\s()-]{7,20}$/, { message: 'Проверьте номер телефона' })
-  phone: string;
+  phone?: string;
 
   @IsEnum(OrderType)
   type: OrderType;
+
+  /** Номер стола гость вводит сам: QR-код один на весь зал */
+  @ValidateIf((o: CreateOrderDto) => o.type === OrderType.Table)
+  @IsInt({ message: 'Укажите номер стола' }) @Min(1, { message: 'Проверьте номер стола' }) @Max(200, { message: 'Проверьте номер стола' })
+  tableNo?: number;
 
   @ValidateIf((o: CreateOrderDto) => o.type === OrderType.Delivery)
   @IsString() @MinLength(5, { message: 'Укажите адрес доставки' }) @MaxLength(200)
@@ -40,8 +49,9 @@ export class CreateOrderDto {
   @IsOptional() @ValidateNested() @Type(() => GeoPointDto)
   location?: GeoPointDto;
 
+  @ValidateIf(notAtTable)
   @IsEnum(PaymentMethod)
-  payment: PaymentMethod;
+  payment?: PaymentMethod;
 
   @IsOptional() @IsString() @MaxLength(500)
   comment?: string;

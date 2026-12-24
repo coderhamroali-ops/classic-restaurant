@@ -12,10 +12,11 @@ import { OrdersService } from './orders.service';
 export class OrdersController {
   constructor(private readonly orders: OrdersService) {}
 
-  /** Заказ с сайта: доставка или самовывоз */
+  /** Заказ с сайта или по QR-коду за столом */
   @Public()
   @Post()
-  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  // гости в зале сидят в одном Wi-Fi, то есть с одного IP, поэтому лимит выше, чем у броней
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
   create(@Body() dto: CreateOrderDto) {
     return this.orders.create(dto);
   }
@@ -23,6 +24,7 @@ export class OrdersController {
   /** Статус заказа для гостя */
   @Public()
   @Get('track/:token')
+  @Throttle({ default: { ttl: 60_000, limit: 600 } })
   track(@Param('token', ParseUUIDPipe) token: string) {
     return this.orders.track(token);
   }

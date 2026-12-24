@@ -2,8 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { formatPrice, type MenuCategory, type MenuDish } from "@/lib/api";
-import { addToCart, useCart } from "@/lib/cart";
-import { Cart, QtyStepper } from "./Cart";
+import { AddButton, Cart } from "./Cart";
 import { MenuShowcase } from "./MenuShowcase";
 
 /** Меню: витрина с карточками выбранной вкладки + список блюд с ценами. */
@@ -83,14 +82,13 @@ export function Menu({ categories, lead, note }: { categories: MenuCategory[]; l
 }
 
 function DishRow({ d }: { d: MenuDish }) {
-  const qty = useCart()[d.id] ?? 0;
   return (
     <div className="dish">
       <h3>{d.name}</h3>
       <span className="price">{formatPrice(d.price)}</span>
       {d.description && <p>{d.description}</p>}
       <div className="dish-order">
-        {qty ? <QtyStepper dish={d} qty={qty} /> : <button type="button" className="add" aria-label={`Добавить в заказ: ${d.name}`} onClick={() => addToCart(d.id, 1)}>В заказ</button>}
+        <AddButton dish={d} />
       </div>
     </div>
   );
